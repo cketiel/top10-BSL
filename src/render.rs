@@ -50,7 +50,8 @@ const REGION_SHORT: [&str; 4] = ["World", "EU", "NA", "SA"];
 const RACE_TAB_W: f32 = 30.0;
 const RACE_X: f32 = WIDTH - PAD - RACE_TAB_W * 4.0;
 /// Actualizar y cerrar sobresalen del borde superior, en una carcasa metálica sobre la barra.
-const BUTTONS_Y: (f32, f32) = (3.0, 21.0);
+/// Separación entre los botones de arriba y el de GitHub: la mitad que en la primera versión (13 → 6,5).
+const BUTTONS_Y: (f32, f32) = (9.5, 27.5);
 /// Botón de GitHub: al final del subtítulo, bajo el de cerrar.
 const GITHUB_Y: (f32, f32) = (TITLE_H - 2.0, TITLE_H + 15.0);
 pub const GITHUB_URL: &str = "https://github.com/cketiel/top10-BSL";
@@ -759,18 +760,19 @@ impl Renderer {
         // con los dos botones como «Ok»/«Cancel» dentro.
         let by1 = BUTTONS_Y.1;
         let (hl, hr) = (REFRESH.0 - 5.0, CLOSE.1 + 5.0);
-        let housing = [(hl, STEP + BAR), (hl, 4.0), (hl + 4.0, 0.0), (hr - 4.0, 0.0), (hr, 4.0), (hr, STEP + BAR)];
+        let (ht, hb) = (BUTTONS_Y.0 - 3.0, (BUTTONS_Y.1 + 3.0).max(STEP + BAR));
+        let housing = [(hl, hb), (hl, ht + 4.0), (hl + 4.0, ht), (hr - 4.0, ht), (hr, ht + 4.0), (hr, hb)];
         let hg = path(&housing, true);
         stroke(&hg, rgb(METAL_DARK), 2.0);
         if let (Some(g), Some(b)) =
-            (&hg, gradient(&[(0.0, rgb(METAL_LIGHT)), (0.35, rgb(METAL)), (1.0, rgb(0x3A2C1C))], 0.0, STEP + BAR))
+            (&hg, gradient(&[(0.0, rgb(METAL_LIGHT)), (0.35, rgb(METAL)), (1.0, rgb(0x3A2C1C))], ht, hb))
         {
             unsafe { target.FillGeometry(g, &b, None) };
         }
         stroke(&path(&inset(&housing, 1.2), true), rgba(0xFFFFFF, 0.12), 0.8);
         // Franja de peligro bajo los botones, sobre la barra.
         unsafe {
-            let band = rect(hl + 3.0, by1 + 1.5, hr - 3.0, STEP + BAR - 1.5);
+            let band = rect(hl + 3.0, by1 + 1.5, hr - 3.0, hb - 1.5);
             fill(band, rgb(METAL_DARK));
             target.PushAxisAlignedClip(&band, D2D1_ANTIALIAS_MODE_ALIASED);
             let mut x = band.left - 6.0;
@@ -847,7 +849,6 @@ impl Renderer {
             }
             return;
         }
-
         // Entrega el mapa de bits (con su alfa) a la ventana.
         unsafe {
             let size = SIZE { cx: pw, cy: ph };

@@ -547,6 +547,9 @@ pub fn run() -> Result<()> {
         SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         send_to_back(hwnd);
+        // Una ventana por capas no recibe WM_PAINT: sin este primer dibujo quedaba invisible
+        // cuando al arrancar no tocaba descargar datos.
+        with_app(|app| app.invalidate());
         if needs_fetch {
             with_app(|app| app.start_fetch());
         }
