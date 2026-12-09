@@ -22,6 +22,8 @@ Es una aplicación nativa y ligera, hecha en **Rust** con la API de Windows (Win
 
 - **Arrastrar:** mueve el widget; la posición se recuerda.
 - **⟳ / ✕:** actualiza o cierra.
+- **«BSL» del título:** abre el ranking completo en bombasticstarleague.com.
+- **Icono de GitHub:** abre este repositorio.
 - **Clic derecho:** actualizar ahora, iniciar con Windows y salir.
 - **Instancia única:** abrirlo dos veces no duplica el widget.
 

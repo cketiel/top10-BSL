@@ -49,9 +49,22 @@ const REGION_SHORT: [&str; 4] = ["World", "EU", "NA", "SA"];
 /// Pestañas de raza: «All» y los tres iconos.
 const RACE_TAB_W: f32 = 30.0;
 const RACE_X: f32 = WIDTH - PAD - RACE_TAB_W * 4.0;
-const BUTTONS_Y: (f32, f32) = (STEP + 6.0, STEP + 24.0);
+/// Actualizar y cerrar sobresalen del borde superior, en una carcasa metálica sobre la barra.
+const BUTTONS_Y: (f32, f32) = (3.0, 21.0);
+/// Botón de GitHub: al final del subtítulo, bajo el de cerrar.
+const GITHUB_Y: (f32, f32) = (TITLE_H - 2.0, TITLE_H + 15.0);
+pub const GITHUB_URL: &str = "https://github.com/cketiel/top10-BSL";
+pub const RANKING_URL: &str = "https://bombasticstarleague.com/rankings";
+const GITHUB_MARK: &[u8] = include_bytes!("../assets/github-mark.png");
+const DEVELOPED_BY: &str = "Developed by Roger Rodríguez Navarro (cketiel)";
+const FULL_RANKING: &str = "View full ranking";
+/// Parte del título que enlaza con el ranking completo.
+const LINK_TEXT: &str = "BSL";
 const REFRESH: (f32, f32) = (WIDTH - 64.0, WIDTH - 40.0);
 const CLOSE: (f32, f32) = (WIDTH - 37.0, WIDTH - 13.0);
+const GITHUB: (f32, f32) = CLOSE;
+/// Ancho de «BSL» en el título (Bahnschrift 16): fijo, para el hit-test sin medir texto.
+const LINK_W: f32 = 30.0;
 const RACE_W: f32 = 17.0;
 const RACE_H: f32 = 15.0;
 
@@ -129,6 +142,10 @@ pub enum Hit {
     Region(Region),
     /// None = todas las razas.
     Race(Option<Race>),
+    /// Botón de GitHub: abre el repositorio.
+    Github,
+    /// «BSL» del título: abre el ranking completo en la web.
+    Link,
     Body,
 }
 
@@ -148,6 +165,7 @@ fn hit_span(hit: Hit) -> Option<(f32, f32)> {
     match hit {
         Hit::Refresh => Some(REFRESH),
         Hit::Close => Some(CLOSE),
+        Hit::Github => Some(GITHUB),
         _ => None,
     }
 }
@@ -158,6 +176,12 @@ pub fn hit_test(x: f32, y: f32) -> Hit {
     let in_buttons = y >= BUTTONS_Y.0 - 2.0 && y < BUTTONS_Y.1 + 2.0;
     if in_buttons && x >= REFRESH.0 && x < REFRESH.1 {
         return Hit::Refresh;
+    }
+    if y >= GITHUB_Y.0 && y < GITHUB_Y.1 && x >= GITHUB.0 && x < GITHUB.1 {
+        return Hit::Github;
+    }
+    if y >= BAR + 4.0 && y < TITLE_H - 2.0 && x >= 16.0 && x < 18.0 + LINK_W {
+        return Hit::Link;
     }
     if in_buttons && x >= CLOSE.0 && x < CLOSE.1 {
         return Hit::Close;
@@ -265,6 +289,7 @@ pub struct Renderer {
     /// Banderas ya decodificadas (None = archivo ilegible).
     flags: HashMap<String, Option<ID2D1Bitmap>>,
     races: HashMap<Race, Option<ID2D1Bitmap>>,
+    github: Option<Option<ID2D1Bitmap>>,
     dpi: f32,
 }
 
@@ -344,6 +369,7 @@ impl Renderer {
                 surface: None,
                 flags: HashMap::new(),
                 races: HashMap::new(),
+                github: None,
                 dpi,
             })
         }
@@ -474,8 +500,18 @@ impl Renderer {
         let name_max = COLS[2] - name_x - 26.0;
         let widths: Vec<f32> = rows.iter().map(|p| self.text_width(&self.formats.name, &p.name, name_max)).collect();
         let title_w = self.text_width(&self.formats.title, &view.title, TAB_END - 40.0);
-        let tip_w = |s: &str| self.text_width(&self.formats.tip, s, 260.0) + 16.0;
-        let tip_widths = [(view.refresh_tip, tip_w(view.refresh_tip)), ("Close", tip_w("Close"))];
+        if self.github.is_none() {
+            self.github = Some(self.decode(&target, GITHUB_MARK));
+        }
+        let github = self.github.clone().flatten();
+        let bsl_w = self.text_width(&self.formats.title, LINK_TEXT, 100.0);
+        let tip_w = |s: &str| self.text_width(&self.formats.tip, s, 300.0) + 16.0;
+        let tip_widths = [
+            (view.refresh_tip, tip_w(view.refresh_tip)),
+            ("Close", tip_w("Close")),
+            (DEVELOPED_BY, tip_w(DEVELOPED_BY)),
+            (FULL_RANKING, tip_w(FULL_RANKING)),
+        ];
         let self_tip_width = |s: &str| tip_widths.iter().find(|(t, _)| *t == s).map_or(80.0, |(_, w)| *w);
         let f = &self.formats;
         let t = &target;
@@ -568,7 +604,14 @@ impl Renderer {
         }
 
         // Título (con el icono de la raza filtrada) y subtítulo.
-        text(&f.title, &view.title, rect(18.0, BAR + 2.0, TAB_END - 4.0, TITLE_H), LAVENDER);
+        // «BSL» es un enlace al ranking completo: verde como los textos pulsables del juego.
+        let link_hot = view.hover == Some(Hit::Link);
+        let rest = view.title.strip_prefix(LINK_TEXT).unwrap_or(&view.title);
+        text(&f.title, LINK_TEXT, rect(18.0, BAR + 2.0, 18.0 + bsl_w + 1.0, TITLE_H), if link_hot { 0xE8FFD0 } else { GREEN });
+        text(&f.title, rest, rect(18.0 + bsl_w, BAR + 2.0, TAB_END - 4.0, TITLE_H), LAVENDER);
+        if link_hot {
+            line(18.0, TITLE_H - 5.5, 18.0 + bsl_w, TITLE_H - 5.5, rgba(0xE8FFD0, 0.85));
+        }
         if let Some(race) = view.race {
             let x = 18.0 + title_w + 7.0;
             let cy = (BAR + 2.0 + TITLE_H) / 2.0 + 0.5;
@@ -576,7 +619,7 @@ impl Renderer {
             bitmap(&race_icons[i], rect(x, cy - RACE_H / 2.0, x + RACE_W, cy + RACE_H / 2.0), 1.0);
         }
         let sub_c = if view.alert { DANGER } else { SOFT };
-        text(&f.small, &view.subtitle, rect(18.0, TITLE_H - 3.0, REFRESH.0 - 6.0, FILTER_Y - 1.0), sub_c);
+        text(&f.small, &view.subtitle, rect(18.0, TITLE_H - 3.0, GITHUB.0 - 6.0, FILTER_Y - 1.0), sub_c);
 
         // Filtros: región y raza, cada uno en su caja hundida.
         let fy = (FILTER_Y, FILTER_Y + FILTER_H);
@@ -712,16 +755,41 @@ impl Renderer {
             fill(rect(x, led.top + 3.0, x + 2.0, led.top + 5.0), rgb(0xD03A2A));
         }
 
-        // Botones de actualizar y cerrar: como «Ok»/«Cancel», con un soporte metálico a la derecha.
-        let (by0, by1) = BUTTONS_Y;
-        let mount = [(CLOSE.1 - 2.0, by0 - 2.0), (CLOSE.1 + 5.0, by0 + 3.0), (CLOSE.1 + 5.0, by1 - 3.0), (CLOSE.1 - 2.0, by1 + 2.0)];
-        fill_path(&path(&mount, true), rgb(METAL));
-        stroke(&path(&mount, true), rgb(METAL_DARK), 1.0);
-        line(CLOSE.1 + 1.5, by0 + 4.0, CLOSE.1 + 1.5, by1 - 4.0, rgba(HAZARD, 0.9));
-        for (span, glyph, color) in [
-            (REFRESH, "\u{E72C}", if view.busy { SOFT } else { GREEN }),
-            (CLOSE, "\u{E711}", GREEN),
+        // Actualizar y cerrar: carcasa metálica que sobresale del borde superior y se apoya en la barra,
+        // con los dos botones como «Ok»/«Cancel» dentro.
+        let by1 = BUTTONS_Y.1;
+        let (hl, hr) = (REFRESH.0 - 5.0, CLOSE.1 + 5.0);
+        let housing = [(hl, STEP + BAR), (hl, 4.0), (hl + 4.0, 0.0), (hr - 4.0, 0.0), (hr, 4.0), (hr, STEP + BAR)];
+        let hg = path(&housing, true);
+        stroke(&hg, rgb(METAL_DARK), 2.0);
+        if let (Some(g), Some(b)) =
+            (&hg, gradient(&[(0.0, rgb(METAL_LIGHT)), (0.35, rgb(METAL)), (1.0, rgb(0x3A2C1C))], 0.0, STEP + BAR))
+        {
+            unsafe { target.FillGeometry(g, &b, None) };
+        }
+        stroke(&path(&inset(&housing, 1.2), true), rgba(0xFFFFFF, 0.12), 0.8);
+        // Franja de peligro bajo los botones, sobre la barra.
+        unsafe {
+            let band = rect(hl + 3.0, by1 + 1.5, hr - 3.0, STEP + BAR - 1.5);
+            fill(band, rgb(METAL_DARK));
+            target.PushAxisAlignedClip(&band, D2D1_ANTIALIAS_MODE_ALIASED);
+            let mut x = band.left - 6.0;
+            while x < band.right {
+                fill_path(
+                    &path(&[(x, band.bottom), (x + 3.0, band.top), (x + 6.0, band.top), (x + 3.0, band.bottom)], true),
+                    rgb(HAZARD),
+                );
+                x += 6.0;
+            }
+            target.PopAxisAlignedClip();
+        }
+        let gy = GITHUB_Y;
+        for (span, glyph, color, y) in [
+            (REFRESH, "\u{E72C}", if view.busy { SOFT } else { GREEN }, BUTTONS_Y),
+            (CLOSE, "\u{E711}", GREEN, BUTTONS_Y),
+            (GITHUB, "", GREEN, gy),
         ] {
+            let (by0, by1) = y;
             let r = rect(span.0 + 0.5, by0 + 0.5, span.1 - 0.5, by1 - 0.5);
             let hot = view.hover.is_some_and(|h| hit_span(h) == Some(span));
             red_button(r);
@@ -737,20 +805,28 @@ impl Renderer {
                     target.DrawRectangle(&r, &brush, 1.0, None);
                 }
             }
-            text(&f.icon, glyph, r, if hot { 0xE8FFD0 } else { color });
+            if glyph.is_empty() {
+                let (cx, cy) = ((r.left + r.right) / 2.0, (r.top + r.bottom) / 2.0);
+                bitmap(&github, rect(cx - 6.0, cy - 6.0, cx + 6.0, cy + 6.0), if hot { 1.0 } else { 0.7 });
+            } else {
+                text(&f.icon, glyph, r, if hot { 0xE8FFD0 } else { color });
+            }
         }
 
         // Tooltip al estilo de StarCraft: caja negra translúcida con borde gris azulado y texto claro.
         if let Some(h) = view.hover {
+            // (texto, borde derecho, arriba); el de «BSL» se alinea por la izquierda.
             let tip = match h {
-                Hit::Refresh => Some(view.refresh_tip),
-                Hit::Close => Some("Close"),
+                Hit::Refresh => Some((view.refresh_tip, REFRESH.1 + 4.0, BUTTONS_Y.1 + 9.0)),
+                Hit::Close => Some(("Close", CLOSE.1 + 4.0, BUTTONS_Y.1 + 9.0)),
+                Hit::Github => Some((DEVELOPED_BY, GITHUB.1 + 4.0, GITHUB_Y.1 + 4.0)),
+                Hit::Link => Some((FULL_RANKING, 14.0 + self_tip_width(FULL_RANKING), TITLE_H - 1.0)),
                 _ => None,
             };
-            if let (Some(tip), Some(span)) = (tip, hit_span(h)) {
+            if let Some((tip, right, top)) = tip {
                 let w = self_tip_width(tip);
-                let right = (span.1 + 4.0).min(WIDTH - 10.0);
-                let r = rect(right - w, by1 + 5.0, right, by1 + 23.0);
+                let right = right.min(WIDTH - 8.0);
+                let r = rect(right - w, top, right, top + 18.0);
                 fill(r, rgba(0x000000, 0.88));
                 unsafe {
                     brush.SetColor(&rgb(0x7C8AA8));
@@ -767,6 +843,7 @@ impl Renderer {
                 self.target = None;
                 self.flags.clear();
                 self.races.clear();
+                self.github = None;
             }
             return;
         }

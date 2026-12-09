@@ -9,6 +9,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::WindowsAndMessaging::*;
+use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::core::{HSTRING, PCWSTR, Result, w};
 
 use crate::model::Snapshot;
@@ -77,6 +78,15 @@ impl App {
         }
         let (x, y) = self.to_dip(pt.x, pt.y);
         render::hit_test(x, y)
+    }
+
+    /// Abre una dirección en el navegador predeterminado.
+    fn open_url(&mut self, url: &str) {
+        self.hover = None;
+        self.invalidate();
+        unsafe {
+            ShellExecuteW(None, w!("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL);
+        }
     }
 
     fn invalidate(&self) {
@@ -223,6 +233,8 @@ impl App {
                         self.state.region = region;
                         self.invalidate();
                     }
+                    Hit::Github => self.open_url(render::GITHUB_URL),
+                    Hit::Link => self.open_url(render::RANKING_URL),
                     Hit::Race(race) if race != self.state.race => {
                         self.state.race = race;
                         self.invalidate();
@@ -234,7 +246,7 @@ impl App {
                 let pt = lparam_point(lparam);
                 let (x, y) = self.to_dip(pt.x, pt.y);
                 let hover = match render::hit_test(x, y) {
-                    h @ (Hit::Refresh | Hit::Close) => Some(h),
+                    h @ (Hit::Refresh | Hit::Close | Hit::Github | Hit::Link) => Some(h),
                     _ => None,
                 };
                 if hover != self.hover {
