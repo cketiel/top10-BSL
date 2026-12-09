@@ -18,6 +18,14 @@ Es una aplicación nativa y ligera, hecha en **Rust** con la API de Windows (Win
 - **Filtro de raza:** All, Protoss, Terran y Zerg. El Top 10 se recalcula con todos los jugadores activos de la región.
 - **Diseño inspirado en los menús de StarCraft: Remastered:** marco con forma propia y bordes suavizados, barra metálica con franja de peligro, líneas rojas, tipografía cuadrada y botones con resaltado y tooltip al pasar el ratón.
 
+## Descarga
+
+**[⬇ Descargar top10-BSL.exe](https://github.com/cketiel/top10-BSL/releases/latest/download/top10-BSL.exe)** (Windows 10/11, x64)
+
+Es un único ejecutable portable: no necesita instalación. Descárgalo y ábrelo. Las versiones anteriores y sus notas están en [Releases](https://github.com/cketiel/top10-BSL/releases).
+
+Como el ejecutable no está firmado, Windows SmartScreen puede avisar la primera vez: pulsa «Más información» → «Ejecutar de todas formas».
+
 ## Uso
 
 - **Arrastrar:** mueve el widget; la posición se recuerda.
