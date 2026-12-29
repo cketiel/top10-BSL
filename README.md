@@ -1,60 +1,71 @@
-# top10-BSL: widget de escritorio con el Top 10 de la BSL (StarCraft: Brood War)
+<div align="center">
 
-Widget de escritorio para **Windows** que muestra siempre actualizado el **Top 10 de jugadores activos del ranking de la [BSL (Bombastic StarLeague)](https://bombasticstarleague.com/rankings)**, la liga internacional de **StarCraft: Brood War / StarCraft: Remastered**.
+# top10-BSL
 
-Es una aplicación nativa y ligera, hecha en **Rust** con la API de Windows (Win32, Direct2D y DirectWrite): un solo `.exe` de menos de 1 MB, sin instalador ni dependencias.
+**Windows desktop widget with the BSL Top 10 of StarCraft: Brood War.**
 
-<p align="center"><img src="assets/screenshot.png" alt="Widget top10-BSL con el Top 10 de la BSL"></p>
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
 
-## Un widget, no una ventana más
+**English** · [Español](README.es.md)
 
-- **Vive en el escritorio.** Se queda pegado al fondo de pantalla, como un gadget: las ventanas abiertas quedan por encima, y las carpetas e iconos del escritorio se ven siempre sobre él. No ocupa sitio en la barra de tareas.
-- **Visible con Win+D.** Al pulsar «Mostrar escritorio», el widget sigue ahí.
-- **Siempre al día.** Descarga el ranking automáticamente cada 12 horas, así que siempre tienes el Top 10 actual sin hacer nada. También se puede actualizar a mano.
-- **Funciona sin conexión.** Si no hay internet, muestra la última clasificación guardada y lo indica en el subtítulo.
+<img src="assets/screenshot.png" width="320" alt="top10-BSL widget showing the BSL Top 10">
 
-## Qué muestra
+</div>
 
-- **Columnas:** puesto, jugador (icono de raza, nick y bandera del país), rating y cambio de rating en su último partido (▲ verde / ▼ rojo).
-- **Filtro de región:** World, Europe, North America y South America.
-- **Filtro de raza:** All, Protoss, Terran y Zerg. El Top 10 se recalcula con todos los jugadores activos de la región.
-- **Diseño inspirado en los menús de StarCraft: Remastered:** marco con forma propia y bordes suavizados, barra metálica con franja de peligro, líneas rojas, tipografía cuadrada y botones con resaltado y tooltip al pasar el ratón.
+Desktop widget for **Windows** that shows the **Top 10 active players of the [BSL (Bombastic StarLeague)](https://bombasticstarleague.com/rankings) ranking**, always up to date. The BSL is the international league of **StarCraft: Brood War / StarCraft: Remastered**.
 
-## Descarga
+It is a light, native application written in **Rust** with the Windows API (Win32, Direct2D and DirectWrite): a single `.exe` of less than 1 MB, with no installer and no dependencies.
 
-**[⬇ Descargar top10-BSL.exe](https://github.com/cketiel/top10-BSL/releases/latest/download/top10-BSL.exe)** (Windows 10/11, x64)
+## A widget, not just another window
 
-Es un único ejecutable portable: no necesita instalación. Descárgalo y ábrelo. Las versiones anteriores y sus notas están en [Releases](https://github.com/cketiel/top10-BSL/releases).
+- **Lives on the desktop.** It stays on the wallpaper, like a gadget: open windows go over it, and desktop folders and icons are always visible on top of it. It takes no space on the taskbar.
+- **Visible with Win+D.** When you press "Show desktop", the widget is still there.
+- **Always up to date.** It downloads the ranking every 12 hours, so you have the current Top 10 without doing anything. You can also refresh it by hand.
+- **Works offline.** Without an internet connection, it shows the last saved ranking and says so in the subtitle.
 
-Como el ejecutable no está firmado, Windows SmartScreen puede avisar la primera vez: pulsa «Más información» → «Ejecutar de todas formas».
+## What it shows
 
-## Uso
+- **Columns:** rank, player (race icon, nickname and country flag), rating and rating change in their last match (▲ green / ▼ red).
+- **Region filter:** World, Europe, North America and South America.
+- **Race filter:** All, Protoss, Terran and Zerg. The Top 10 is recalculated with all the active players of the region.
+- **Design inspired by the StarCraft: Remastered menus:** custom-shaped frame with smooth edges, metal bar with a hazard stripe, red lines, square typography, and buttons with highlight and tooltip on hover.
 
-- **Arrastrar:** mueve el widget; la posición se recuerda.
-- **⟳ / ✕:** actualiza o cierra.
-- **«BSL» del título:** abre el ranking completo en bombasticstarleague.com.
-- **Icono de GitHub:** abre este repositorio.
-- **Clic derecho:** actualizar ahora, iniciar con Windows y salir.
-- **Instancia única:** abrirlo dos veces no duplica el widget.
+## Download
 
-Los datos se guardan en `%LOCALAPPDATA%\BslTop10\`.
+**[⬇ Download top10-BSL.exe](https://github.com/cketiel/top10-BSL/releases/latest/download/top10-BSL.exe)** (Windows 10/11, x64)
 
-## Compilar
+It is a single portable executable: no installation needed. Download it and open it. Previous versions and their notes are in [Releases](https://github.com/cketiel/top10-BSL/releases).
 
-Requiere [Rust](https://rustup.rs/) en Windows 10/11. Si está instalado el Windows SDK, el icono se incrusta en el `.exe`.
+The executable is not signed, so Windows SmartScreen may warn you the first time: click "More info" → "Run anyway".
+
+## Usage
+
+- **Drag:** moves the widget; its position is remembered.
+- **⟳ / ✕:** refresh or close.
+- **"BSL" in the title:** opens the full ranking on bombasticstarleague.com.
+- **GitHub icon:** opens this repository.
+- **Right click:** refresh now, start with Windows and exit.
+- **Single instance:** opening it twice does not duplicate the widget.
+
+Data is stored in `%LOCALAPPDATA%\BslTop10\`.
+
+## Building from source
+
+Requires [Rust](https://rustup.rs/) on Windows 10/11. If the Windows SDK is installed, the icon is embedded in the `.exe`.
 
 ```powershell
 cargo build --release
 ```
 
-El ejecutable queda en `target\release\bsl-top10.exe`.
+The executable is written to `target\release\bsl-top10.exe`.
 
-## Créditos
+## Credits
 
-- Datos: [bombasticstarleague.com](https://bombasticstarleague.com/rankings). Logo de la BSL como icono de la aplicación.
-- Banderas: [flagcdn.com](https://flagcdn.com).
-- StarCraft es una marca de Blizzard Entertainment. Proyecto no oficial, sin relación con Blizzard ni con la BSL.
+- Data: [bombasticstarleague.com](https://bombasticstarleague.com/rankings). The BSL logo is used as the application icon.
+- Flags: [flagcdn.com](https://flagcdn.com).
+- StarCraft is a trademark of Blizzard Entertainment. Unofficial project, not affiliated with Blizzard or the BSL.
 
-## Licencia
+## License
 
 [MIT](LICENSE)
