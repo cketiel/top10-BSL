@@ -1,9 +1,9 @@
-//! Dibujo con Direct2D + DirectWrite. Todas las medidas están en DIP (1/96 de pulgada):
-//! Direct2D las escala según los DPI del monitor.
+//! Drawing with Direct2D + DirectWrite. All measurements are in DIPs (1/96 of an inch):
+//! Direct2D scales them to the DPI of the monitor.
 //!
-//! La ventana es «layered» con transparencia por píxel: se dibuja en un mapa de bits en memoria
-//! (con canal alfa) y se entrega con UpdateLayeredWindow. Así el contorno del marco queda suavizado
-//! y lo que está fuera de él es transparente (también para el ratón).
+//! The window is layered with per-pixel transparency: it is drawn in an in-memory bitmap (with an
+//! alpha channel) and handed over with UpdateLayeredWindow. This keeps the outline of the frame smooth
+//! and makes everything outside it transparent (also for the mouse).
 
 use std::collections::HashMap;
 
@@ -22,16 +22,16 @@ use windows_numerics::Vector2;
 use crate::model::{Player, Race, Region};
 
 pub const WIDTH: f32 = 320.0;
-/// Escalón del marco: la pestaña del título sube STEP DIP sobre el resto del borde superior.
+/// Step of the frame: the title tab rises STEP DIPs above the rest of the top edge.
 const STEP: f32 = 16.0;
-/// Fin de la pestaña del título (donde empieza la diagonal).
+/// End of the title tab (where the diagonal starts).
 const TAB_END: f32 = 190.0;
 const CHAMFER: f32 = 10.0;
-/// Grosor de la barra metálica del borde superior.
+/// Thickness of the metal bar of the top edge.
 const BAR: f32 = 7.0;
 const TITLE_H: f32 = 36.0;
 const SUB_H: f32 = 16.0;
-/// Fila de filtros: región a la izquierda, raza a la derecha.
+/// Filter row: region on the left, race on the right.
 const FILTER_Y: f32 = TITLE_H + SUB_H + 2.0;
 const FILTER_H: f32 = 24.0;
 const HEAD_H: f32 = 24.0;
@@ -40,36 +40,36 @@ const ROWS: usize = 10;
 const PAD: f32 = 14.0;
 const TABLE_Y: f32 = FILTER_Y + FILTER_H + 8.0;
 pub const HEIGHT: f32 = TABLE_Y + HEAD_H + ROW_H * ROWS as f32 + 16.0;
-/// Bordes de las columnas: #, Player (raza, nick, bandera), Rating, Last.
-/// Player es un 10 % más estrecha que en la primera versión; el espacio pasa a Rating y Last.
+/// Column edges: #, Player (race, nickname, flag), Rating, Last.
+/// Player is 10% narrower than in the first version; the space goes to Rating and Last.
 const COLS: [f32; 5] = [PAD, PAD + 26.0, WIDTH - PAD - 127.0, WIDTH - PAD - 62.0, WIDTH - PAD];
-/// Pestañas de región (rótulos cortos; el nombre completo va en el título).
+/// Region tabs (short labels; the full name goes in the title).
 const REGION_W: [f32; 4] = [52.0, 36.0, 36.0, 36.0];
 const REGION_SHORT: [&str; 4] = ["World", "EU", "NA", "SA"];
-/// Pestañas de raza: «All» y los tres iconos.
+/// Race tabs: "All" and the three icons.
 const RACE_TAB_W: f32 = 30.0;
 const RACE_X: f32 = WIDTH - PAD - RACE_TAB_W * 4.0;
-/// Actualizar y cerrar sobresalen del borde superior, en una carcasa metálica sobre la barra.
-/// Separación entre los botones de arriba y el de GitHub: la mitad que en la primera versión (13 → 6,5).
+/// Refresh and close stick out of the top edge, in a metal housing over the bar.
+/// Gap between the top buttons and the GitHub one: half of the first version (13 → 6.5).
 const BUTTONS_Y: (f32, f32) = (9.5, 27.5);
-/// Botón de GitHub: al final del subtítulo, bajo el de cerrar.
+/// GitHub button: at the end of the subtitle, under the close button.
 const GITHUB_Y: (f32, f32) = (TITLE_H - 2.0, TITLE_H + 15.0);
 pub const GITHUB_URL: &str = "https://github.com/cketiel/top10-BSL";
 pub const RANKING_URL: &str = "https://bombasticstarleague.com/rankings";
 const GITHUB_MARK: &[u8] = include_bytes!("../assets/github-mark.png");
 const DEVELOPED_BY: &str = "Developed by Roger Rodríguez Navarro (cketiel)";
 const FULL_RANKING: &str = "View full ranking";
-/// Parte del título que enlaza con el ranking completo.
+/// Part of the title that links to the full ranking.
 const LINK_TEXT: &str = "BSL";
 const REFRESH: (f32, f32) = (WIDTH - 64.0, WIDTH - 40.0);
 const CLOSE: (f32, f32) = (WIDTH - 37.0, WIDTH - 13.0);
 const GITHUB: (f32, f32) = CLOSE;
-/// Ancho de «BSL» en el título (Bahnschrift 16): fijo, para el hit-test sin medir texto.
+/// Width of "BSL" in the title (Bahnschrift 16): fixed, for hit-testing without measuring text.
 const LINK_W: f32 = 30.0;
 const RACE_W: f32 = 17.0;
 const RACE_H: f32 = 15.0;
 
-// Paleta de los menús de StarCraft: Remastered (marco oxidado, líneas rojas, títulos lavanda, textos verdes).
+// Palette of the StarCraft: Remastered menus (rusty frame, red lines, lavender titles, green texts).
 const BG_TOP: u32 = 0x232528;
 const BG_BOTTOM: u32 = 0x0E0F11;
 const EDGE: u32 = 0x2B2018;
@@ -91,7 +91,7 @@ const SUCCESS: u32 = 0x5BE36A;
 const DANGER: u32 = 0xF2554A;
 const ROW_LINE: u32 = 0x2C2C2E;
 
-/// Iconos de raza de la web (PNG de 17×15 px, ~1 KB en total) dentro del ejecutable.
+/// Race icons of the website (17×15 px PNG, ~1 KB in total) embedded in the executable.
 const RACE_ICONS: [(Race, &[u8]); 4] = [
     (Race::Protoss, include_bytes!("../assets/race-protoss.png")),
     (Race::Terran, include_bytes!("../assets/race-terran.png")),
@@ -99,8 +99,8 @@ const RACE_ICONS: [(Race, &[u8]); 4] = [
     (Race::Random, include_bytes!("../assets/race-random.png")),
 ];
 
-/// Contorno del widget, en el sentido de las agujas del reloj: pestaña del título arriba a la
-/// izquierda y bajada en diagonal, como los paneles del menú del juego.
+/// Outline of the widget, clockwise: title tab at the top left and a diagonal step down, like the
+/// panels of the game menu.
 fn outline() -> Vec<(f32, f32)> {
     let (w, h, c) = (WIDTH, HEIGHT, CHAMFER);
     vec![
@@ -117,8 +117,8 @@ fn outline() -> Vec<(f32, f32)> {
     ]
 }
 
-/// El mismo contorno desplazado `d` DIP hacia dentro (cada vértice, en la intersección de los
-/// dos lados desplazados).
+/// The same outline moved `d` DIPs inwards (each vertex, at the intersection of the two moved
+/// sides).
 fn inset(pts: &[(f32, f32)], d: f32) -> Vec<(f32, f32)> {
     let n = pts.len();
     let normal = |a: (f32, f32), b: (f32, f32)| {
@@ -141,11 +141,11 @@ pub enum Hit {
     Refresh,
     Close,
     Region(Region),
-    /// None = todas las razas.
+    /// None = all races.
     Race(Option<Race>),
-    /// Botón de GitHub: abre el repositorio.
+    /// GitHub button: opens the repository.
     Github,
-    /// «BSL» del título: abre el ranking completo en la web.
+    /// "BSL" of the title: opens the full ranking on the website.
     Link,
     Body,
 }
@@ -155,13 +155,13 @@ fn region_tab(region: Region) -> (f32, f32) {
     (left, left + REGION_W[region.index()])
 }
 
-/// Pestañas de raza: 0 = All, 1..=3 = P, T, Z.
+/// Race tabs: 0 = All, 1..=3 = P, T, Z.
 fn race_tab(i: usize) -> (f32, f32) {
     let left = RACE_X + RACE_TAB_W * i as f32;
     (left, left + RACE_TAB_W)
 }
 
-/// Columnas del botón que corresponde a un Hit (solo Refresh y Close).
+/// Columns of the button that matches a Hit (only Refresh and Close).
 fn hit_span(hit: Hit) -> Option<(f32, f32)> {
     match hit {
         Hit::Refresh => Some(REFRESH),
@@ -212,9 +212,9 @@ pub struct View<'a> {
     pub region: Region,
     pub race: Option<Race>,
     pub players: &'a [Player],
-    /// Botón bajo el ratón (Refresh o Close), para resaltarlo y mostrar su tooltip.
+    /// Button under the mouse (Refresh or Close), to highlight it and show its tooltip.
     pub hover: Option<Hit>,
-    /// Texto del tooltip del botón de actualizar (cambia mientras descarga o en espera).
+    /// Tooltip text of the refresh button (it changes while downloading or waiting).
     pub refresh_tip: &'a str,
 }
 
@@ -234,7 +234,7 @@ struct Formats {
     tip: IDWriteTextFormat,
 }
 
-/// Mapa de bits en memoria (32 bits con alfa) donde se dibuja la ventana.
+/// In-memory bitmap (32 bits with alpha) where the window is drawn.
 struct Surface {
     dc: HDC,
     bitmap: HBITMAP,
@@ -287,7 +287,7 @@ pub struct Renderer {
     formats: Formats,
     target: Option<(ID2D1DCRenderTarget, ID2D1SolidColorBrush)>,
     surface: Option<Surface>,
-    /// Banderas ya decodificadas (None = archivo ilegible).
+    /// Flags already decoded (None = unreadable file).
     flags: HashMap<String, Option<ID2D1Bitmap>>,
     races: HashMap<Race, Option<ID2D1Bitmap>>,
     github: Option<Option<ID2D1Bitmap>>,
@@ -343,7 +343,7 @@ impl Renderer {
             let dw: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let wic: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
             let ui = w!("Segoe UI");
-            // Bahnschrift (de Windows) es lo más parecido a la tipografía cuadrada de los menús del juego.
+            // Bahnschrift (from Windows) is the closest to the square typeface of the game menus.
             let sc = w!("Bahnschrift");
             let (lead, center) = (DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_CENTER);
             let formats = Formats {
@@ -383,12 +383,12 @@ impl Renderer {
         }
     }
 
-    /// El mapa de bits se rehace con el tamaño nuevo en el próximo dibujo.
+    /// The bitmap is rebuilt with the new size in the next drawing.
     pub fn resize(&mut self, _width: u32, _height: u32) {
         self.surface = None;
     }
 
-    /// Olvida las imágenes que no se pudieron cargar, para reintentarlo tras una descarga.
+    /// Forgets the images that could not be loaded, to try them again after a download.
     pub fn forget_missing_images(&mut self) {
         self.flags.retain(|_, bitmap| bitmap.is_some());
     }
@@ -399,7 +399,7 @@ impl Renderer {
         }
         unsafe {
             let props = D2D1_RENDER_TARGET_PROPERTIES {
-                // Por software: con la GPU el driver gráfico sumaba ~37 MB de RAM para una tabla estática.
+                // In software: with the GPU, the graphics driver added ~37 MB of RAM for a static table.
                 r#type: D2D1_RENDER_TARGET_TYPE_SOFTWARE,
                 pixelFormat: D2D1_PIXEL_FORMAT {
                     format: DXGI_FORMAT_B8G8R8A8_UNORM,
@@ -416,7 +416,7 @@ impl Renderer {
         }
     }
 
-    /// Decodifica una imagen PNG desde memoria (desde archivo quedaba bloqueado).
+    /// Decodes a PNG image from memory (from a file, the file stayed locked).
     fn decode(&self, target: &ID2D1RenderTarget, bytes: &[u8]) -> Option<ID2D1Bitmap> {
         unsafe {
             (|| -> Result<ID2D1Bitmap> {
@@ -444,7 +444,7 @@ impl Renderer {
             return bitmap.clone();
         }
         let path = crate::store::flag_path(code)?;
-        let bytes = std::fs::read(path).ok()?; // Aún no descargada: se reintentará en el próximo dibujo.
+        let bytes = std::fs::read(path).ok()?; // Not downloaded yet: it will be tried again in the next drawing.
         let bitmap = self.decode(target, &bytes);
         self.flags.insert(code.to_string(), bitmap.clone());
         bitmap
@@ -460,7 +460,7 @@ impl Renderer {
         bitmap
     }
 
-    /// Ancho en DIP de un texto con un formato (para colocar la bandera justo tras el nick).
+    /// Width in DIPs of a text with a format (to place the flag right after the nickname).
     fn text_width(&self, format: &IDWriteTextFormat, s: &str, max: f32) -> f32 {
         let wide: Vec<u16> = s.encode_utf16().collect();
         unsafe {
@@ -536,7 +536,7 @@ impl Renderer {
                 t.DrawBitmap(b, Some(&r), opacity, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None);
             }
         };
-        // Polígono (cerrado o abierto) como geometría de Direct2D.
+        // Polygon (closed or open) as a Direct2D geometry.
         let path = |pts: &[(f32, f32)], closed: bool| -> Option<ID2D1PathGeometry> {
             unsafe {
                 let g = d2d.CreatePathGeometry().ok()?;
@@ -574,7 +574,7 @@ impl Renderer {
                 t.CreateLinearGradientBrush(&props, None, &coll).ok()
             }
         };
-        // Caja hundida de los filtros: fondo oscuro con borde marrón, como los marcos de las listas del juego.
+        // Sunken box of the filters: dark background with a brown border, like the list frames of the game.
         let well = |r: D2D_RECT_F| {
             fill(r, rgba(0x000000, 0.45));
             line(r.left, r.top + 0.5, r.right, r.top + 0.5, rgba(0x000000, 0.8));
@@ -583,7 +583,7 @@ impl Renderer {
                 t.DrawRectangle(&r, &brush, 1.0, None);
             }
         };
-        // Botón activo, como «Ok» y «Cancel»: caja oscura con línea roja y un brillo arriba.
+        // Active button, like "Ok" and "Cancel": dark box with a red line and a highlight at the top.
         let red_button = |r: D2D_RECT_F| unsafe {
             if let Some(b) = gradient(&[(0.0, rgb(0x2A2A2C)), (1.0, rgb(0x0B0B0C))], r.top, r.bottom) {
                 t.FillRectangle(&r, &b);
@@ -598,14 +598,14 @@ impl Renderer {
             target.Clear(Some(&rgba(0, 0.0)));
         }
 
-        // Fondo del panel.
+        // Panel background.
         let shape = outline();
         if let (Some(g), Some(b)) = (path(&shape, true), gradient(&[(0.0, rgb(BG_TOP)), (1.0, rgb(BG_BOTTOM))], 0.0, HEIGHT)) {
             unsafe { target.FillGeometry(&g, &b, None) };
         }
 
-        // Título (con el icono de la raza filtrada) y subtítulo.
-        // «BSL» es un enlace al ranking completo: verde como los textos pulsables del juego.
+        // Title (with the icon of the filtered race) and subtitle.
+        // "BSL" is a link to the full ranking: green like the clickable texts of the game.
         let link_hot = view.hover == Some(Hit::Link);
         let rest = view.title.strip_prefix(LINK_TEXT).unwrap_or(&view.title);
         text(&f.title, LINK_TEXT, rect(18.0, BAR + 2.0, 18.0 + bsl_w + 1.0, TITLE_H), if link_hot { 0xE8FFD0 } else { GREEN });
@@ -622,7 +622,7 @@ impl Renderer {
         let sub_c = if view.alert { DANGER } else { SOFT };
         text(&f.small, &view.subtitle, rect(18.0, TITLE_H - 3.0, GITHUB.0 - 6.0, FILTER_Y - 1.0), sub_c);
 
-        // Filtros: región y raza, cada uno en su caja hundida.
+        // Filters: region and race, each in its sunken box.
         let fy = (FILTER_Y, FILTER_Y + FILTER_H);
         well(rect(PAD + 0.5, fy.0 + 0.5, region_tab(Region::SouthAmerica).1 - 0.5, fy.1 - 0.5));
         well(rect(RACE_X + 0.5, fy.0 + 0.5, race_tab(3).1 - 0.5, fy.1 - 0.5));
@@ -653,7 +653,7 @@ impl Renderer {
             }
         }
 
-        // Panel de la tabla: caja oscura con línea roja, cabecera con banda negra.
+        // Table panel: dark box with a red line, header with a black band.
         let panel = rect(PAD - 2.5, TABLE_Y + 0.5, WIDTH - PAD + 2.5, HEIGHT - 14.5);
         fill(panel, rgba(0x000000, 0.35));
         let head = rect(0.0, TABLE_Y, 0.0, TABLE_Y + HEAD_H);
@@ -704,12 +704,12 @@ impl Renderer {
             text(&f.center, &last, col(3, r), color);
         }
 
-        // Bordes rectos como los paneles del juego: banda marrón oscura por fuera y línea roja por dentro.
+        // Straight borders like the game panels: dark brown band outside and red line inside.
         stroke(&path(&inset(&shape, 1.75), true), rgb(EDGE), 3.5);
         stroke(&path(&inset(&shape, 0.5), true), rgba(EDGE_LIGHT, 0.9), 1.0);
         stroke(&path(&inset(&shape, 4.0), true), rgba(RED_LINE, 0.95), 1.0);
 
-        // Barra metálica oxidada por el borde superior (pestaña, diagonal y tramo derecho).
+        // Rusty metal bar along the top edge (tab, diagonal and right section).
         let top: Vec<(f32, f32)> = inset(&shape, BAR / 2.0)[..6].to_vec();
         let bar = path(&top, false);
         stroke(&bar, rgb(METAL_DARK), BAR + 2.0);
@@ -719,7 +719,7 @@ impl Renderer {
         ) {
             unsafe { target.DrawGeometry(g, &b, BAR, None) };
         }
-        // Franja de peligro amarilla y negra en la pestaña.
+        // Yellow and black hazard stripe on the tab.
         unsafe {
             let band = rect(26.0, 1.5, TAB_END - 14.0, BAR - 1.5);
             fill(band, rgb(METAL_DARK));
@@ -734,7 +734,7 @@ impl Renderer {
             }
             target.PopAxisAlignedClip();
         }
-        // Remaches y piloto verde del marco.
+        // Rivets and green light of the frame.
         for x in [14.0, TAB_END - 6.0] {
             unsafe {
                 let e = D2D1_ELLIPSE { point: Vector2 { X: x, Y: BAR / 2.0 }, radiusX: 1.5, radiusY: 1.5 };
@@ -756,8 +756,8 @@ impl Renderer {
             fill(rect(x, led.top + 3.0, x + 2.0, led.top + 5.0), rgb(0xD03A2A));
         }
 
-        // Actualizar y cerrar: carcasa metálica que sobresale del borde superior y se apoya en la barra,
-        // con los dos botones como «Ok»/«Cancel» dentro.
+        // Refresh and close: metal housing that sticks out of the top edge and rests on the bar, with the
+        // two buttons inside, like "Ok"/"Cancel".
         let by1 = BUTTONS_Y.1;
         let (hl, hr) = (REFRESH.0 - 5.0, CLOSE.1 + 5.0);
         let (ht, hb) = (BUTTONS_Y.0 - 3.0, (BUTTONS_Y.1 + 3.0).max(STEP + BAR));
@@ -770,7 +770,7 @@ impl Renderer {
             unsafe { target.FillGeometry(g, &b, None) };
         }
         stroke(&path(&inset(&housing, 1.2), true), rgba(0xFFFFFF, 0.12), 0.8);
-        // Franja de peligro bajo los botones, sobre la barra.
+        // Hazard stripe under the buttons, over the bar.
         unsafe {
             let band = rect(hl + 3.0, by1 + 1.5, hr - 3.0, hb - 1.5);
             fill(band, rgb(METAL_DARK));
@@ -796,7 +796,7 @@ impl Renderer {
             let hot = view.hover.is_some_and(|h| hit_span(h) == Some(span));
             red_button(r);
             if hot {
-                // Resaltado: fondo verdoso, borde rojo vivo con halo y el icono casi blanco.
+                // Highlight: greenish background, bright red border with a glow and the icon almost white.
                 if let Some(b) = gradient(&[(0.0, rgba(0x3E6B2A, 0.55)), (1.0, rgba(0x14240E, 0.55))], r.top, r.bottom) {
                     unsafe { target.FillRectangle(&r, &b) };
                 }
@@ -815,9 +815,9 @@ impl Renderer {
             }
         }
 
-        // Tooltip al estilo de StarCraft: caja negra translúcida con borde gris azulado y texto claro.
+        // StarCraft-style tooltip: translucent black box with a bluish gray border and light text.
         if let Some(h) = view.hover {
-            // (texto, borde derecho, arriba); el de «BSL» se alinea por la izquierda.
+            // (text, right edge, top); the "BSL" one is aligned to the left.
             let tip = match h {
                 Hit::Refresh => Some((view.refresh_tip, REFRESH.1 + 4.0, BUTTONS_Y.1 + 9.0)),
                 Hit::Close => Some(("Close", CLOSE.1 + 4.0, BUTTONS_Y.1 + 9.0)),
@@ -849,7 +849,7 @@ impl Renderer {
             }
             return;
         }
-        // Entrega el mapa de bits (con su alfa) a la ventana.
+        // Hands the bitmap (with its alpha) over to the window.
         unsafe {
             let size = SIZE { cx: pw, cy: ph };
             let origin = POINT { x: 0, y: 0 };

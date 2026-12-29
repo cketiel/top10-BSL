@@ -1,6 +1,6 @@
-//! Mete el icono de la BSL (logo de bombasticstarleague.com) (`assets/app.ico`) dentro del .exe, sin archivos externos.
-//! Compila `app.rc` con el `rc.exe` del Windows SDK y enlaza el `.res` resultante. Si no encuentra
-//! `rc.exe`, compila igualmente, solo que sin icono.
+//! Embeds the BSL icon (bombasticstarleague.com logo, `assets/app.ico`) in the .exe, without external files.
+//! Compiles `app.rc` with the `rc.exe` of the Windows SDK and links the resulting `.res`. If `rc.exe`
+//! is not found, it still compiles, only without an icon.
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

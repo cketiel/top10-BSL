@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// Región del ranking. El orden coincide con la fila de pestañas del widget.
+/// Region of the ranking. The order matches the row of tabs of the widget.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum Region {
     #[default]
@@ -37,7 +37,7 @@ pub enum Race {
 }
 
 impl Race {
-    /// Orden de las pestañas del filtro: P, T, Z.
+    /// Order of the filter tabs: P, T, Z.
     pub const PLAYABLE: [Race; 3] = [Race::Protoss, Race::Terran, Race::Zerg];
 
     pub fn parse(text: &str) -> Race {
@@ -52,26 +52,26 @@ impl Race {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Player {
-    /// UUID del jugador en la BSL.
+    /// UUID of the player in the BSL.
     pub id: String,
     pub name: String,
     pub race: Race,
-    /// Código ISO-2 en minúsculas («pl», «us»…); vacío si no tiene país.
+    /// Lowercase ISO-2 code ("pl", "us"…); empty if there is no country.
     pub flag: String,
     pub rating: f32,
-    /// Cambio de rating en su último partido (columna «Last»).
+    /// Rating change in their last match ("Last" column).
     pub last_change: Option<f32>,
 }
 
-/// Una descarga completa: el Top 10 de jugadores activos de cada región.
+/// A complete download: the Top 10 active players of each region.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Snapshot {
     pub source: String,
-    /// Texto listo para mostrar bajo el título.
+    /// Text ready to show under the title.
     pub updated: String,
-    /// Todos los jugadores activos de cada región, por rating (el widget filtra la raza y corta en 10).
+    /// All the active players of each region, by rating (the widget filters the race and cuts at 10).
     pub lists: [Vec<Player>; 4],
-    /// false en las cachés antiguas, que solo guardaban 10 por región: obliga a descargar de nuevo.
+    /// false in old caches, which only stored 10 per region: it forces a new download.
     #[serde(default)]
     pub full: bool,
 }
@@ -79,7 +79,7 @@ pub struct Snapshot {
 pub const TOP: usize = 10;
 
 impl Snapshot {
-    /// Los 10 primeros de una región, opcionalmente de una sola raza.
+    /// The first 10 of a region, optionally of a single race.
     pub fn top(&self, region: Region, race: Option<Race>) -> Vec<Player> {
         self.lists[region.index()]
             .iter()
@@ -89,7 +89,7 @@ impl Snapshot {
             .collect()
     }
 
-    /// Anota por qué vía se obtuvieron los datos («BSL · curl.exe»).
+    /// Records how the data was obtained ("BSL · curl.exe").
     pub fn via(mut self, method: &str) -> Self {
         self.source = format!("{} · {method}", self.source);
         self

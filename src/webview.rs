@@ -1,6 +1,6 @@
-//! Truco 3: un WebView2 oculto (el motor de Edge que trae Windows 11). Es un navegador real (pasa
-//! cualquier filtro anti-bots), pero arranca procesos de Edge (~100 MB durante unos segundos): solo se usa
-//! si fallan la vía simple, `curl.exe` y PowerShell. Se ejecuta en el hilo de descarga, con su propio bucle de mensajes.
+//! Trick 3: a hidden WebView2 (the Edge engine shipped with Windows 11). It is a real browser (it passes
+//! any anti-bot filter), but it starts Edge processes (~100 MB for a few seconds): used only if the simple
+//! way, `curl.exe` and PowerShell fail. It runs in the download thread, with its own message loop.
 
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -19,7 +19,7 @@ use windows::core::{BOOL, HSTRING, PCWSTR, PWSTR, w};
 use crate::store;
 
 const TIMEOUT: Duration = Duration::from_secs(45);
-/// Archivo ligero (21 bytes) de la web; `robots.txt` da 403. Basta para que los `fetch` del script vayan como desde la web.
+/// Light file (21 bytes) of the website; `robots.txt` gives 403. Enough for the `fetch` calls of the script to come from the website.
 const START_URL: &str = "https://bombasticstarleague.com/version.json";
 
 fn script() -> String {
@@ -37,7 +37,7 @@ fn script() -> String {
     )
 }
 
-/// Devuelve el JSON de la API tal cual (la lista de jugadores).
+/// Returns the JSON of the API as is (the list of players).
 pub fn fetch() -> Result<String, String> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -150,11 +150,11 @@ unsafe fn navigate_and_wait(controller: &ICoreWebView2Controller) -> Result<Stri
     }
 }
 
-/// Bombea mensajes del hilo hasta recibir el resultado o agotar el tiempo.
+/// Pumps messages of the thread until the result arrives or the time runs out.
 fn pump_until(rx: &mpsc::Receiver<String>, timeout: Duration) -> Result<String, String> {
     let deadline = Instant::now() + timeout;
     unsafe {
-        // Temporizador del hilo: despierta GetMessage aunque no llegue nada más.
+        // Thread timer: wakes up GetMessage even if nothing else arrives.
         let timer = SetTimer(None, 0, 250, None);
         let mut msg = MSG::default();
         let result = loop {

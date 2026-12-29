@@ -1,4 +1,4 @@
-//! Ventana del widget: sin bordes, fuera de la barra de tareas y siempre por debajo de las demás.
+//! Widget window: borderless, off the taskbar and always below the others.
 
 use std::cell::RefCell;
 
@@ -17,16 +17,16 @@ use crate::render::{self, Hit, Renderer, View};
 use crate::{autostart, sources, store};
 
 const WM_FETCH_DONE: u32 = WM_APP + 1;
-/// Pide redibujar: la ventana layered no recibe WM_PAINT al invalidarla.
+/// Requests a redraw: the layered window does not receive WM_PAINT when invalidated.
 const WM_REDRAW: u32 = WM_APP + 2;
 const WM_MOUSELEAVE: u32 = 0x02A3;
 const TIMER_ID: usize = 1;
 const REATTACH_TIMER_ID: usize = 2;
-/// Cada cuánto se comprueba si toca descargar (también cubre la vuelta de la suspensión).
+/// How often to check whether a download is due (also covers waking up from sleep).
 const TIMER_MS: u32 = 15 * 60 * 1000;
 const REFRESH_EVERY: u64 = 12 * 60 * 60;
 const RETRY_AFTER_ERROR: u64 = 30 * 60;
-/// Tiempo mínimo entre dos actualizaciones manuales, para no cargar a la BSL.
+/// Minimum time between two manual refreshes, to avoid loading the BSL.
 const MANUAL_COOLDOWN: u64 = 30;
 
 const MENU_REFRESH: usize = 1;
@@ -45,7 +45,7 @@ struct App {
     fetching: bool,
     error: Option<String>,
     last_manual: u64,
-    /// Botón bajo el ratón (para el resaltado y el tooltip).
+    /// Button under the mouse (for the highlight and the tooltip).
     hover: Option<Hit>,
 }
 
@@ -53,7 +53,7 @@ thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
 }
 
-/// Hora UTC (HH:MM) de un instante Unix, en la misma zona que la hora de la BSL.
+/// UTC time (HH:MM) of a Unix instant, in the same time zone as the BSL time.
 fn utc_time(unix: u64) -> String {
     format!("{:02}:{:02}", unix / 3600 % 24, unix / 60 % 60)
 }
@@ -80,7 +80,7 @@ impl App {
         render::hit_test(x, y)
     }
 
-    /// Abre una dirección en el navegador predeterminado.
+    /// Opens an address in the default browser.
     fn open_url(&mut self, url: &str) {
         self.hover = None;
         self.invalidate();
@@ -196,7 +196,7 @@ impl App {
                 self.renderer.resize(w, h);
             }
             WM_NCHITTEST => {
-                // Los botones son «cliente»; el resto arrastra la ventana.
+                // The buttons are "client"; the rest drags the window.
                 let hit = match self.hit_at_screen(lparam_point(lparam)) {
                     Hit::Body => HTCAPTION,
                     _ => HTCLIENT,
@@ -208,7 +208,7 @@ impl App {
                 unsafe {
                     let _ = GetCursorPos(&mut pt);
                 }
-                // Mano sobre los botones; flecha de mover en el resto, que arrastra el widget.
+                // Hand over the buttons; move arrow elsewhere, which drags the widget.
                 let shape = match self.hit_at_screen(pt) {
                     Hit::Body => IDC_SIZEALL,
                     _ => IDC_HAND,
@@ -225,7 +225,7 @@ impl App {
                 let (x, y) = self.to_dip(pt.x, pt.y);
                 match render::hit_test(x, y) {
                     Hit::Refresh => self.manual_refresh(),
-                    // DestroyWindow reentra en wndproc: se cierra con un mensaje para no tener APP prestado.
+                    // DestroyWindow reenters wndproc: close with a message so that APP is not borrowed.
                     Hit::Close => unsafe {
                         let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
                     },
@@ -253,7 +253,7 @@ impl App {
                     self.hover = hover;
                     self.invalidate();
                 }
-                // Avisa con WM_MOUSELEAVE cuando el ratón salga de la zona de botones.
+                // Notifies with WM_MOUSELEAVE when the mouse leaves the button area.
                 let mut track = TRACKMOUSEEVENT {
                     cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
                     dwFlags: TME_LEAVE,
@@ -285,7 +285,7 @@ impl App {
                         SWP_NOZORDER | SWP_NOACTIVATE,
                     );
                 }
-                // WM_SIZE llega mientras APP está prestado y se pierde: se redimensiona aquí.
+                // WM_SIZE arrives while APP is borrowed and gets lost: resize here.
                 self.renderer.resize(w as u32, h as u32);
                 self.invalidate();
             }
@@ -319,7 +319,7 @@ fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
     })
 }
 
-/// El menú abre su propio bucle de mensajes: se muestra sin tener APP prestado.
+/// The menu opens its own message loop: it is shown without APP borrowed.
 fn show_menu(hwnd: HWND, lparam: LPARAM) {
     let mut pt = lparam_point(lparam);
     if lparam.0 == -1 {
@@ -351,8 +351,8 @@ fn show_menu(hwnd: HWND, lparam: LPARAM) {
     }
 }
 
-/// Win+D («Mostrar escritorio») minimiza las ventanas normales, pero no las que tienen como
-/// propietario al escritorio: es lo que hacen Rainmeter y los antiguos gadgets.
+/// Win+D ("Show desktop") minimizes normal windows, but not those owned by the desktop: this is
+/// what Rainmeter and the old gadgets do.
 fn attach_to_desktop(hwnd: HWND) {
     extern "system" fn find_icons_host(candidate: HWND, found: LPARAM) -> windows::core::BOOL {
         unsafe {
@@ -366,7 +366,7 @@ fn attach_to_desktop(hwnd: HWND) {
     unsafe {
         let Ok(progman) = FindWindowW(w!("Progman"), PCWSTR::null()) else { return };
         let mut owner = progman;
-        // Antes de Windows 11 24H2 los iconos (SHELLDLL_DefView) pueden vivir en un WorkerW aparte.
+        // Before Windows 11 24H2 the icons (SHELLDLL_DefView) may live in a separate WorkerW.
         if FindWindowExW(Some(progman), None, w!("SHELLDLL_DefView"), PCWSTR::null()).is_err() {
             let mut found = HWND::default();
             let _ = EnumWindows(Some(find_icons_host), LPARAM(&mut found as *mut HWND as isize));
@@ -378,12 +378,12 @@ fn attach_to_desktop(hwnd: HWND) {
     }
 }
 
-/// Ventana del widget, para el aviso de cambio de primer plano (que no recibe parámetros propios).
+/// Widget window, for the foreground change notification (which receives no parameters of its own).
 static WIDGET: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
-/// En Windows 11 23H2, Win+D mueve los iconos del escritorio de `Progman` a un `WorkerW` y lo pone
-/// delante, tapando el widget. Cada vez que cambia la ventana en primer plano se vuelve a enganchar
-/// el widget a quien tenga los iconos y, si el escritorio pasó a primer plano, se coloca encima.
+/// On Windows 11 23H2, Win+D moves the desktop icons from `Progman` to a `WorkerW` and brings it to
+/// the front, covering the widget. Every time the foreground window changes, the widget is attached
+/// again to whoever has the icons and, if the desktop came to the foreground, placed above it.
 extern "system" fn on_foreground(
     _hook: windows::Win32::UI::Accessibility::HWINEVENTHOOK,
     _event: u32,
@@ -405,8 +405,8 @@ extern "system" fn on_foreground(
         if class == "WorkerW" || class == "Progman" {
             let _ = SetWindowPos(widget, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
         } else {
-            // Al volver a una aplicación, Windows devuelve los iconos a Progman un momento después:
-            // se espera un poco para reengancharlo y mandarlo al fondo, detrás de las aplicaciones.
+            // When going back to an application, Windows returns the icons to Progman a moment later:
+            // wait a little to attach it again and send it to the back, behind the applications.
             SetTimer(Some(widget), REATTACH_TIMER_ID, 400, None);
         }
     }
@@ -435,7 +435,7 @@ fn watch_desktop(hwnd: HWND) {
     }
 }
 
-/// Mensaje que Explorer difunde al reiniciarse: hay que volver a enganchar el widget al escritorio.
+/// Message that Explorer broadcasts when it restarts: the widget must be attached to the desktop again.
 fn taskbar_created() -> u32 {
     static MSG: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     *MSG.get_or_init(|| unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) })
@@ -447,8 +447,8 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
         return LRESULT(0);
     }
     match msg {
-        // Sin forzar HWND_BOTTOM: al ser propiedad del escritorio, el sistema ya lo mantiene justo encima
-        // de él (por debajo de las aplicaciones). Forzarlo al fondo lo escondía tras el escritorio con Win+D.
+        // HWND_BOTTOM is not forced: being owned by the desktop, the system already keeps it right above it
+        // (below the applications). Forcing it to the bottom hid it behind the desktop with Win+D.
         WM_CONTEXTMENU => {
             show_menu(hwnd, lparam);
             return LRESULT(0);
@@ -507,7 +507,7 @@ pub fn run() -> Result<()> {
             None,
         )?;
 
-        // Tamaño real según los DPI del monitor donde quedó la ventana.
+        // Real size according to the DPI of the monitor where the window ended up.
         let dpi = GetDpiForWindow(hwnd).max(96);
         let _ = SetWindowPos(
             hwnd,
@@ -520,7 +520,7 @@ pub fn run() -> Result<()> {
         );
         attach_to_desktop(hwnd);
         watch_desktop(hwnd);
-        // Sin esquinas redondeadas de Windows: la forma la da el marco.
+        // Without the rounded corners of Windows: the shape comes from the frame.
         let corner = DWMWCP_DONOTROUND;
         let _ = DwmSetWindowAttribute(
             hwnd,
@@ -547,8 +547,8 @@ pub fn run() -> Result<()> {
         SetTimer(Some(hwnd), TIMER_ID, TIMER_MS, None);
         let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         send_to_back(hwnd);
-        // Una ventana por capas no recibe WM_PAINT: sin este primer dibujo quedaba invisible
-        // cuando al arrancar no tocaba descargar datos.
+        // A layered window does not receive WM_PAINT: without this first drawing it stayed invisible
+        // when no download was due at startup.
         with_app(|app| app.invalidate());
         if needs_fetch {
             with_app(|app| app.start_fetch());

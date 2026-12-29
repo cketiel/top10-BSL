@@ -1,4 +1,4 @@
-//! Estado persistente (posición, caché de datos) y caché de banderas en %LOCALAPPDATA%\BslTop10.
+//! Persistent state (position, data cache) and flag cache in %LOCALAPPDATA%\BslTop10.
 
 use std::fs;
 use std::path::PathBuf;
@@ -14,15 +14,15 @@ use crate::model::{Race, Region, Snapshot};
 pub struct State {
     pub x: Option<i32>,
     pub y: Option<i32>,
-    /// No se guarda: el widget siempre arranca en World.
+    /// Not saved: the widget always starts in World.
     #[serde(skip)]
     pub region: Region,
-    /// Filtro de raza (None = todas). Tampoco se guarda.
+    /// Race filter (None = all). Not saved either.
     #[serde(skip)]
     pub race: Option<Race>,
-    /// Momento (Unix) de la próxima descarga automática.
+    /// Time (Unix) of the next automatic download.
     pub next_fetch: u64,
-    /// Momento (Unix) de la última consulta correcta, para mostrar «checked HH:MM UTC».
+    /// Time (Unix) of the last successful query, to show "checked HH:MM UTC".
     pub last_check: u64,
     pub snapshot: Option<Snapshot>,
 }
@@ -36,7 +36,7 @@ fn dir() -> PathBuf {
     base.join("BslTop10")
 }
 
-/// Perfil del WebView2 oculto .
+/// Profile of the hidden WebView2.
 pub fn webview_dir() -> PathBuf {
     dir().join("webview2")
 }
@@ -59,7 +59,7 @@ pub fn save(state: &State) {
     }
 }
 
-/// El código viene de internet: solo se aceptan letras y guiones para no salir de la carpeta.
+/// The code comes from the internet: only letters and hyphens are accepted, to stay inside the folder.
 fn valid_code(code: &str) -> bool {
     !code.is_empty() && code.len() <= 8 && code.bytes().all(|b| b.is_ascii_lowercase() || b == b'-')
 }
@@ -68,10 +68,10 @@ pub fn flag_path(code: &str) -> Option<PathBuf> {
     valid_code(code).then(|| dir().join("flags").join(format!("{code}.png")))
 }
 
-/// Descarga las banderas que falten (40×30 px, flagcdn.com). Se llama desde el hilo de descarga.
+/// Downloads the missing flags (40×30 px, flagcdn.com). Called from the download thread.
 pub fn download_flags(snapshot: &Snapshot) {
     let _ = fs::create_dir_all(dir().join("flags"));
-    // Solo las banderas que pueden verse: los 10 primeros de cada región con cada filtro de raza.
+    // Only the flags that can be seen: the first 10 of each region with each race filter.
     let races = [None, Some(Race::Protoss), Some(Race::Terran), Some(Race::Zerg)];
     let visible = Region::ALL.iter().flat_map(|&g| races.iter().flat_map(move |&r| snapshot.top(g, r)));
     for player in visible {

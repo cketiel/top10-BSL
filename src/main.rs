@@ -18,7 +18,7 @@ use windows::core::{HSTRING, w};
 
 fn main() {
     unsafe {
-        // Una sola instancia: si ya hay un widget abierto, no se abre otro.
+        // Single instance: if a widget is already open, do not open another one.
         let _mutex = CreateMutexW(None, true, w!("Local\\BslTop10Widget"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
             return;

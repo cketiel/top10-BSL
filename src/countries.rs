@@ -1,7 +1,7 @@
-//! Países y regiones, copiados de la web de la BSL (bombasticstarleague.com, `Rankings-*.js`).
-//! La API da el país en ISO alfa-3 («POL»); las regiones y las banderas usan alfa-2 («pl»).
+//! Countries and regions, copied from the BSL website (bombasticstarleague.com, `Rankings-*.js`).
+//! The API gives the country as ISO alpha-3 ("POL"); regions and flags use alpha-2 ("pl").
 
-/// (alfa-3, alfa-2), ordenado por alfa-3 para buscar con `binary_search`.
+/// (alpha-3, alpha-2), sorted by alpha-3 to search with `binary_search`.
 const ALPHA3: &[(&str, &str)] = &[
     ("ABW", "AW"),
     ("AFG", "AF"),
@@ -259,7 +259,7 @@ const EUROPE: &[&str] = &["AL", "AD", "AT", "BY", "BE", "BA", "BG", "HR", "CY", 
 const NORTH_AMERICA: &[&str] = &["US", "CA", "MX", "GL", "BM", "PM", "BZ", "CR", "SV", "GT", "HN", "NI", "PA", "AG", "BS", "BB", "CU", "DM", "DO", "GD", "HT", "JM", "KN", "LC", "VC", "TT", "AI", "AW", "BL", "BQ", "CW", "KY", "GP", "MQ", "MS", "PR", "SX", "TC", "VG", "VI", "MF"];
 const SOUTH_AMERICA: &[&str] = &["AR", "BO", "BR", "CL", "CO", "EC", "FK", "GF", "GY", "PY", "PE", "SR", "UY", "VE"];
 
-/// «POL» → «PL». Si la web ya da alfa-2, se acepta tal cual.
+/// "POL" → "PL". If the website already gives alpha-2, it is accepted as is.
 pub fn alpha2(code: &str) -> Option<&'static str> {
     let code = code.trim().to_ascii_uppercase();
     if code.len() == 2 {
@@ -268,7 +268,7 @@ pub fn alpha2(code: &str) -> Option<&'static str> {
     ALPHA3.binary_search_by(|(a3, _)| a3.cmp(&code.as_str())).ok().map(|i| ALPHA3[i].1)
 }
 
-/// Región de un país alfa-2, con los mismos grupos que la web.
+/// Region of an alpha-2 country, with the same groups as the website.
 pub fn region(alpha2: &str) -> Option<crate::model::Region> {
     use crate::model::Region;
     if EUROPE.contains(&alpha2) {

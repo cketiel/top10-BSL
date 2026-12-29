@@ -1,4 +1,4 @@
-//! Fuente del ranking: la API pública que usa la propia web de la BSL
+//! Source of the ranking: the public API used by the BSL website itself
 //! (bombasticstarleague.com/rankings).
 
 use serde_json::Value;
@@ -6,11 +6,11 @@ use serde_json::Value;
 use crate::model::{Player, Race, Region, Snapshot};
 use crate::{countries, http};
 
-/// Una sola petición (~41 KB) trae a todos los jugadores con rating; la web filtra en el navegador.
+/// A single request (~41 KB) brings all the rated players; the website filters in the browser.
 pub const API_URL: &str = "https://zk64gelb20.execute-api.us-east-1.amazonaws.com/dev/v1/rankings?type=rating";
 
-/// Orden: vía simple (WinHTTP), `curl.exe` (truco 1), PowerShell (truco 2) y WebView2 oculto
-/// (truco 3). No hay respaldo externo: la BSL es la única fuente oficial de su ranking.
+/// Order: simple way (WinHTTP), `curl.exe` (trick 1), PowerShell (trick 2) and hidden WebView2
+/// (trick 3). There is no external fallback: the BSL is the only official source of its ranking.
 pub fn fetch() -> Result<Snapshot, String> {
     let mut errors = Vec::new();
     let transports: [(&str, http::Getter); 3] = [
@@ -41,8 +41,8 @@ pub fn fetch() -> Result<Snapshot, String> {
     }
 }
 
-/// Igual que la web: solo jugadores activos (`active`), filtrados por región y en el orden de la
-/// API (por rating); el puesto es la posición dentro de la región.
+/// Same as the website: only active players (`active`), filtered by region and in the order of the
+/// API (by rating); the rank is the position within the region.
 pub fn parse(value: &Value) -> Result<Snapshot, String> {
     let rows = value.as_array().ok_or("response without a player list")?;
     let mut snapshot = Snapshot { source: "BSL".into(), ..Default::default() };
@@ -89,7 +89,7 @@ pub fn parse(value: &Value) -> Result<Snapshot, String> {
     Ok(snapshot)
 }
 
-/// «2026-11-29T23:44:16.096933Z» → «29 Nov 2026, 23:44 UTC».
+/// "2026-11-29T23:44:16.096933Z" → "29 Nov 2026, 23:44 UTC".
 fn pretty_date(iso: &str) -> Option<String> {
     const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     let (date, time) = iso.split_once('T')?;

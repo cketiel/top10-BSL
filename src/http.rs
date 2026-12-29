@@ -1,4 +1,4 @@
-//! Clientes HTTPS sin librerías TLS propias: WinHTTP (vía simple) y el `curl.exe` que trae Windows (truco 1).
+//! HTTPS clients without bundled TLS libraries: WinHTTP (the simple way) and the `curl.exe` shipped with Windows (trick 1).
 
 use std::ffi::c_void;
 use std::os::windows::process::CommandExt;
@@ -8,10 +8,10 @@ use std::process::Command;
 use windows::Win32::Networking::WinHttp::*;
 use windows::core::{HSTRING, PCWSTR, w};
 
-/// Algunas webs rechazan los User-Agent genéricos.
+/// Some websites reject generic User-Agents.
 pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
-/// Forma común de los clientes HTTP, para probar uno tras otro.
+/// Common shape of the HTTP clients, so they can be tried one after another.
 pub type Getter = fn(&str) -> Result<Response, String>;
 
 pub struct Response {
@@ -111,8 +111,8 @@ pub fn get(url: &str) -> Result<Response, String> {
     }
 }
 
-/// Truco 1: Cloudflare da 403 a WinHTTP, WinINet, .NET y rustls, pero deja pasar al `curl.exe`
-/// de Windows (incluido desde Windows 10 1803). No añade nada al ejecutable; cuesta ~0,6 s por petición.
+/// Trick 1: Cloudflare answers 403 to WinHTTP, WinINet, .NET and rustls, but lets through the `curl.exe`
+/// of Windows (included since Windows 10 1803). It adds nothing to the executable and costs ~0.6 s per request.
 pub fn get_curl(url: &str) -> Result<Response, String> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let root = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| r"C:\Windows".into());
@@ -126,7 +126,7 @@ pub fn get_curl(url: &str) -> Result<Response, String> {
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("curl.exe: {e}"))?;
-    // La salida es el cuerpo seguido de «\n<código HTTP>».
+    // The output is the body followed by "\n<HTTP status>".
     let mut body = output.stdout;
     let cut = body.iter().rposition(|b| *b == b'\n').ok_or("curl.exe: empty response")?;
     let status = String::from_utf8_lossy(&body[cut + 1..]).trim().parse().unwrap_or(0);
@@ -137,9 +137,9 @@ pub fn get_curl(url: &str) -> Result<Response, String> {
     Ok(Response { status, body })
 }
 
-/// Truco 2: `Invoke-WebRequest` de PowerShell 5.1 (.NET Framework), que viene con todas las versiones
-/// de Windows. Arrancar PowerShell cuesta ~1 s por petición. La URL va por variable de entorno para no
-/// tener que escaparla dentro del script.
+/// Trick 2: `Invoke-WebRequest` of PowerShell 5.1 (.NET Framework), shipped with every version of
+/// Windows. Starting PowerShell costs ~1 s per request. The URL goes in an environment variable to
+/// avoid escaping it inside the script.
 pub fn get_powershell(url: &str) -> Result<Response, String> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     const SCRIPT: &str = "$ProgressPreference = 'SilentlyContinue'
@@ -158,7 +158,7 @@ try {
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("powershell.exe: {e}"))?;
-    // La salida es «<código HTTP>\n» seguido del cuerpo.
+    // The output is "<HTTP status>\n" followed by the body.
     let stdout = output.stdout;
     let cut = stdout.iter().position(|b| *b == b'\n').ok_or("powershell.exe: empty response")?;
     let status = String::from_utf8_lossy(&stdout[..cut]).trim().parse().unwrap_or(0);

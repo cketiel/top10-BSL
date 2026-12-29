@@ -1,4 +1,4 @@
-//! Arranque con Windows mediante HKCU\...\Run (no requiere permisos de administrador).
+//! Start with Windows through HKCU\...\Run (no administrator rights needed).
 
 use windows::Win32::Foundation::ERROR_SUCCESS;
 use windows::Win32::System::Registry::*;
