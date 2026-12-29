@@ -330,10 +330,10 @@ fn show_menu(hwnd: HWND, lparam: LPARAM) {
     let command = unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
         let autostart_flag = if autostart::is_enabled() { MF_CHECKED } else { MF_UNCHECKED };
-        let _ = AppendMenuW(menu, MF_STRING, MENU_REFRESH, w!("Actualizar ahora"));
-        let _ = AppendMenuW(menu, MF_STRING | autostart_flag, MENU_AUTOSTART, w!("Iniciar con Windows"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_REFRESH, w!("Refresh now"));
+        let _ = AppendMenuW(menu, MF_STRING | autostart_flag, MENU_AUTOSTART, w!("Start with Windows"));
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING, MENU_EXIT, w!("Salir"));
+        let _ = AppendMenuW(menu, MF_STRING, MENU_EXIT, w!("Exit"));
         let _ = SetForegroundWindow(hwnd);
         let command = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, pt.x, pt.y, None, hwnd, None);
         let _ = DestroyMenu(menu);

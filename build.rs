@@ -18,7 +18,7 @@ fn main() {
         return;
     }
     let Some(rc) = find_rc() else {
-        println!("cargo:warning=rc.exe no encontrado: el ejecutable no tendrá icono");
+        println!("cargo:warning=rc.exe not found: the executable will have no icon");
         return;
     };
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap()).join("app.res");
@@ -26,6 +26,6 @@ fn main() {
     if ok {
         println!("cargo:rustc-link-arg-bins={}", out.display());
     } else {
-        println!("cargo:warning=rc.exe falló: el ejecutable no tendrá icono");
+        println!("cargo:warning=rc.exe failed: the executable will have no icon");
     }
 }

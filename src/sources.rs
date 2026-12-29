@@ -44,7 +44,7 @@ pub fn fetch() -> Result<Snapshot, String> {
 /// Igual que la web: solo jugadores activos (`active`), filtrados por región y en el orden de la
 /// API (por rating); el puesto es la posición dentro de la región.
 pub fn parse(value: &Value) -> Result<Snapshot, String> {
-    let rows = value.as_array().ok_or("respuesta sin lista de jugadores")?;
+    let rows = value.as_array().ok_or("response without a player list")?;
     let mut snapshot = Snapshot { source: "BSL".into(), ..Default::default() };
     let mut newest = String::new();
     let mut ranked: Vec<(u64, Player, Option<Region>)> = Vec::new();
@@ -71,7 +71,7 @@ pub fn parse(value: &Value) -> Result<Snapshot, String> {
         ranked.push((rank, player, alpha2.and_then(countries::region)));
     }
     if ranked.is_empty() {
-        return Err("lista vacía".into());
+        return Err("empty list".into());
     }
     ranked.sort_by_key(|(rank, _, _)| *rank);
     for region in Region::ALL {
@@ -127,32 +127,32 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "hace peticiones reales"]
+    #[ignore = "makes real requests"]
     fn winhttp() {
         check(&via(http::get));
     }
 
     #[test]
-    #[ignore = "hace peticiones reales"]
+    #[ignore = "makes real requests"]
     fn curl() {
         check(&via(http::get_curl));
     }
 
     #[test]
-    #[ignore = "hace peticiones reales"]
+    #[ignore = "makes real requests"]
     fn powershell() {
         check(&via(http::get_powershell));
     }
 
     #[test]
-    #[ignore = "hace peticiones reales"]
+    #[ignore = "makes real requests"]
     fn webview() {
         let text = crate::webview::fetch().unwrap();
         check(&super::parse(&serde_json::from_str(&text).unwrap()).unwrap());
     }
 
     #[test]
-    #[ignore = "hace peticiones reales"]
+    #[ignore = "makes real requests"]
     fn unknown_countries() {
         let r = http::get(super::API_URL).unwrap();
         let v: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
@@ -165,6 +165,6 @@ mod tests {
             .collect();
         missing.sort();
         missing.dedup();
-        println!("sin mapear: {missing:?}");
+        println!("unmapped: {missing:?}");
     }
 }

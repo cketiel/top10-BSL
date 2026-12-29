@@ -26,7 +26,7 @@ fn main() {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
         if let Err(e) = window::run() {
-            MessageBoxW(None, &HSTRING::from(format!("No se pudo iniciar el widget:\n{e}")), w!("BSL Top 10"), MB_ICONERROR);
+            MessageBoxW(None, &HSTRING::from(format!("The widget could not start:\n{e}")), w!("BSL Top 10"), MB_ICONERROR);
         }
     }
 }

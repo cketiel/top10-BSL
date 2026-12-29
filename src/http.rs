@@ -40,7 +40,7 @@ fn check(handle: *mut c_void, what: &str) -> Result<Handle, String> {
 }
 
 pub fn get(url: &str) -> Result<Response, String> {
-    let rest = url.strip_prefix("https://").ok_or("solo se admite https")?;
+    let rest = url.strip_prefix("https://").ok_or("only https is supported")?;
     let (host, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, "/"),
@@ -81,8 +81,8 @@ pub fn get(url: &str) -> Result<Response, String> {
         let headers: Vec<u16> = "Accept: text/html,application/json,image/png\r\nAccept-Language: en-US,en;q=0.9"
             .encode_utf16()
             .collect();
-        WinHttpSendRequest(request.0, Some(&headers), None, 0, 0, 0).map_err(|e| format!("envío: {e}"))?;
-        WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(|e| format!("respuesta: {e}"))?;
+        WinHttpSendRequest(request.0, Some(&headers), None, 0, 0, 0).map_err(|e| format!("send: {e}"))?;
+        WinHttpReceiveResponse(request.0, std::ptr::null_mut()).map_err(|e| format!("response: {e}"))?;
 
         let mut status: u32 = 0;
         let mut size = std::mem::size_of::<u32>() as u32;
@@ -94,14 +94,14 @@ pub fn get(url: &str) -> Result<Response, String> {
             &mut size,
             std::ptr::null_mut(),
         )
-        .map_err(|e| format!("cabeceras: {e}"))?;
+        .map_err(|e| format!("headers: {e}"))?;
 
         let mut body = Vec::new();
         let mut buffer = vec![0u8; 64 * 1024];
         loop {
             let mut read = 0u32;
             WinHttpReadData(request.0, buffer.as_mut_ptr() as *mut c_void, buffer.len() as u32, &mut read)
-                .map_err(|e| format!("lectura: {e}"))?;
+                .map_err(|e| format!("read: {e}"))?;
             if read == 0 {
                 break;
             }
@@ -118,7 +118,7 @@ pub fn get_curl(url: &str) -> Result<Response, String> {
     let root = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| r"C:\Windows".into());
     let curl = root.join("System32").join("curl.exe");
     if !curl.exists() {
-        return Err("curl.exe no está disponible".into());
+        return Err("curl.exe is not available".into());
     }
     let output = Command::new(curl)
         .args(["-s", "--compressed", "--max-time", "30", "-A", USER_AGENT])
@@ -128,11 +128,11 @@ pub fn get_curl(url: &str) -> Result<Response, String> {
         .map_err(|e| format!("curl.exe: {e}"))?;
     // La salida es el cuerpo seguido de «\n<código HTTP>».
     let mut body = output.stdout;
-    let cut = body.iter().rposition(|b| *b == b'\n').ok_or("curl.exe: respuesta vacía")?;
+    let cut = body.iter().rposition(|b| *b == b'\n').ok_or("curl.exe: empty response")?;
     let status = String::from_utf8_lossy(&body[cut + 1..]).trim().parse().unwrap_or(0);
     body.truncate(cut);
     if status == 0 {
-        return Err(format!("curl.exe: código {}", output.status.code().unwrap_or(-1)));
+        return Err(format!("curl.exe: exit code {}", output.status.code().unwrap_or(-1)));
     }
     Ok(Response { status, body })
 }
@@ -160,10 +160,10 @@ try {
         .map_err(|e| format!("powershell.exe: {e}"))?;
     // La salida es «<código HTTP>\n» seguido del cuerpo.
     let stdout = output.stdout;
-    let cut = stdout.iter().position(|b| *b == b'\n').ok_or("powershell.exe: respuesta vacía")?;
+    let cut = stdout.iter().position(|b| *b == b'\n').ok_or("powershell.exe: empty response")?;
     let status = String::from_utf8_lossy(&stdout[..cut]).trim().parse().unwrap_or(0);
     if status == 0 {
-        return Err(format!("powershell.exe: código {}", output.status.code().unwrap_or(-1)));
+        return Err(format!("powershell.exe: exit code {}", output.status.code().unwrap_or(-1)));
     }
     Ok(Response { status, body: stdout[cut + 1..].to_vec() })
 }

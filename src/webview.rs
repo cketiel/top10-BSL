@@ -78,7 +78,7 @@ fn run(hwnd: HWND) -> Result<String, String> {
             }),
         )
         .map_err(err)?;
-        let environment = rx.recv().ok().flatten().ok_or("WebView2 no disponible")?;
+        let environment = rx.recv().ok().flatten().ok_or("WebView2 is not available")?;
 
         let (tx, rx) = mpsc::channel();
         CreateCoreWebView2ControllerCompletedHandler::wait_for_async_operation(
@@ -91,7 +91,7 @@ fn run(hwnd: HWND) -> Result<String, String> {
             }),
         )
         .map_err(err)?;
-        let controller = rx.recv().ok().flatten().ok_or("sin controlador de WebView2")?;
+        let controller = rx.recv().ok().flatten().ok_or("no WebView2 controller")?;
         let result = navigate_and_wait(&controller);
         let _ = controller.Close();
         result
@@ -131,7 +131,7 @@ unsafe fn navigate_and_wait(controller: &ICoreWebView2Controller) -> Result<Stri
                     if ok.as_bool() {
                         page.ExecuteScript(&script, None)?;
                     } else {
-                        let _ = tx.send(r#"{"error":"no se pudo cargar la web de la BSL"}"#.to_string());
+                        let _ = tx.send(r#"{"error":"the BSL website could not be loaded"}"#.to_string());
                     }
                     Ok(())
                 })),
@@ -162,10 +162,10 @@ fn pump_until(rx: &mpsc::Receiver<String>, timeout: Duration) -> Result<String, 
                 break Ok(message);
             }
             if Instant::now() >= deadline {
-                break Err("tiempo agotado".to_string());
+                break Err("timed out".to_string());
             }
             if !GetMessageW(&mut msg, None, 0, 0).as_bool() {
-                break Err("bucle de mensajes cerrado".to_string());
+                break Err("message loop closed".to_string());
             }
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
